@@ -356,28 +356,31 @@ class PosTab(QWidget):
         order_hdr.addWidget(self.order_no_lbl)
         rl.addLayout(order_hdr)
 
-        # Cart table — ThemedTable auto-updates colours on theme toggle
+        # Cart table — keep all columns visible and prevent clipping
         self.cart_table = ThemedTable()
         self.cart_table.setColumnCount(5)
-        self.cart_table.setHorizontalHeaderLabels(["Product", "Price", "Qty", "Subtotal", ""])
+        self.cart_table.setHorizontalHeaderLabels(["Product", "Price", "Qty", "Subtotal", "Act"])
         self.cart_table.verticalHeader().setVisible(False)
-        self.cart_table.verticalHeader().setDefaultSectionSize(34)
+        self.cart_table.verticalHeader().setDefaultSectionSize(44)
         self.cart_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.cart_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.cart_table.setAlternatingRowColors(True)
         self.cart_table.setShowGrid(True)
+        self.cart_table.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
 
         ch = self.cart_table.horizontalHeader()
+        ch.setMinimumSectionSize(28)
         ch.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        ch.setSectionResizeMode(1, QHeaderView.ResizeMode.Fixed)
-        self.cart_table.setColumnWidth(1, 75)
+        ch.setSectionResizeMode(1, QHeaderView.ResizeMode.Interactive)
+        self.cart_table.setColumnWidth(1, 80)
         ch.setSectionResizeMode(2, QHeaderView.ResizeMode.Fixed)
-        self.cart_table.setColumnWidth(2, 50)
-        ch.setSectionResizeMode(3, QHeaderView.ResizeMode.Fixed)
-        self.cart_table.setColumnWidth(3, 85)
+        self.cart_table.setColumnWidth(2, 48)
+        ch.setSectionResizeMode(3, QHeaderView.ResizeMode.Interactive)
+        self.cart_table.setColumnWidth(3, 80)
         ch.setSectionResizeMode(4, QHeaderView.ResizeMode.Fixed)
-        self.cart_table.setColumnWidth(4, 30)
+        self.cart_table.setColumnWidth(4, 50)
         ch.setHighlightSections(False)
+        self.cart_table.setMinimumWidth(360)
         self.cart_table.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.cart_table.setMinimumHeight(200)
 
@@ -586,13 +589,23 @@ class PosTab(QWidget):
             self.cart_table.setItem(i, 3, make_table_item(
                 format_currency(item['subtotal']), RIGHT, T['success']))
 
-            rm_btn = QPushButton("✕")
-            rm_btn.setFixedSize(24, 24)
+            rm_btn = QPushButton("🗑")
+            rm_btn.setToolTip("Remove item")
+            rm_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            rm_btn.setFixedSize(28, 28)
             rm_btn.setStyleSheet(
                 f"QPushButton {{ background: {T['danger']}; color: white; "
-                f"border: none; border-radius: 4px; font-size: 10px; }}")
+                f"border: none; border-radius: 5px; font-size: 12px; padding: 0; }}"
+                f"QPushButton:hover {{ opacity: 0.9; }}"
+            )
             rm_btn.clicked.connect(lambda _, idx=i: self._remove_cart_item(idx))
-            self.cart_table.setCellWidget(i, 4, rm_btn)
+
+            cell_widget = QWidget()
+            cell_layout = QHBoxLayout(cell_widget)
+            cell_layout.setContentsMargins(0, 0, 0, 0)
+            cell_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            cell_layout.addWidget(rm_btn)
+            self.cart_table.setCellWidget(i, 4, cell_widget)
 
         self.cart_table.blockSignals(False)
         self._update_totals()
